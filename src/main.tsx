@@ -211,7 +211,7 @@ function App() {
       <a className="dl-mac" href={`${RELEASE_BASE}Scatter-macOS-x64.dmg`}>Download for macOS — Intel (.dmg)</a>
       <a className="dl-app" href={`${RELEASE_BASE}Scatter-Linux-x64.AppImage`}>Download for Linux — AppImage</a>
       <a className="dl-deb" href={`${RELEASE_BASE}Scatter-Linux-x64.deb`}>Download for Linux — Debian / Ubuntu (.deb)</a>
-      {!compact && <p className="small"><a href={`${RELEASE_BASE}SHA256SUMS.txt`}>SHA256SUMS.txt</a></p>}
+      <p className="small">Checksums: <a href={`${RELEASE_BASE}SHA256SUMS.txt`}>SHA256SUMS.txt</a>{!compact ? ` · ${ARTIFACTS.join(' · ')}` : ''}</p>
     </div>
   );
 
@@ -282,129 +282,154 @@ function App() {
 
   return (
     <div className={projector ? 'projector' : ''}>
-      <header className="top">
-        <div>
+      <header className="top slim">
+        <div className="row">
           <h1>Scatter</h1>
-          <div className="tag">{s('tagline')} · {s('subtitle')}</div>
+          <span className="tag">{s('tagline')}</span>
         </div>
-        <div className="row" style={{ marginLeft: 'auto' }}>
+        <div className="row">
           <label style={{ color: '#fff', margin: 0 }}>{s('lang')}
             <select aria-label={s('lang')} value={locale} onChange={e => setLocale(e.target.value as Locale)} style={{ width: 'auto', marginLeft: 6 }}>
               <option value="en-GB">English (en-GB)</option><option value="zh-Hans">简体中文 (zh-Hans)</option>
             </select>
           </label>
-          <button onClick={() => { samplePacks().forEach((_, i) => {}); const l = buildSampleLesson(0); setLessons(p => [...p, l]); setActiveId(l.id); }}>{s('trySample')}</button>
-          <button onClick={() => { const l = emptyLesson(s('newLesson')); setLessons(p => [...p, l]); setActiveId(l.id); }}>{s('createLesson')}</button>
           <button className="amber" onClick={() => setProjector(true)} disabled={!session}>{s('projector')}</button>
-          {projector && <button onClick={() => setProjector(false)}>{s('exitProjector')}</button>}
         </div>
       </header>
 
       {projector && session ? (
         <main>
-          <div className="row"><button onClick={() => setProjector(false)}>{s('exitProjector')}</button><button className="primary" onClick={() => { if (lesson) startSession(lesson); }}>{s('replay')}</button></div>
+          <div className="row"><button onClick={() => setProjector(false)}>{s('exitProjector')}</button></div>
           {board(true)}
         </main>
       ) : (
-        <div className="layout">
-          <aside className="panel" aria-label={s('lessonBank')}>
-            <h2>{s('lessonBank')}</h2>
-            {lessons.filter(l => !archived.includes(l.id)).map(l => (
-              <div key={l.id} className={`lesson-item ${l.id === lesson?.id ? 'active' : ''}`}>
-                <strong>{l.title}</strong> <span className="small">{l.level ?? ''} · {l.sentences.length}</span>
-                <div className="row" style={{ marginTop: 6 }}>
-                  <button onClick={() => setActiveId(l.id)}>{s('preview')}</button>
-                  <button onClick={() => { const t2 = prompt(s('rename'), l.title); if (t2) updateLesson(x => ({ ...x, title: t2 })); }}>{s('rename')}</button>
-                  <button onClick={() => { const copy = { ...JSON.parse(JSON.stringify(l)), id: uid('lesson'), title: `${l.title} (copy)` }; setLessons(p => [...p, copy]); }}>{s('duplicate')}</button>
-                  <button onClick={() => setArchived(a => [...a, l.id])}>{s('archive')}</button>
-                  <button onClick={() => { if (confirm(s('delete'))) setLessons(p => p.filter(x => x.id !== l.id)); }}>{s('delete')}</button>
-                </div>
-              </div>
-            ))}
-            <h3>{s('trySample')}</h3>
-            {samplePacks().map((p, i) => <button key={p.title} style={{ display: 'block', margin: 4, width: '100%' }} onClick={() => { const l = buildSampleLesson(i); setLessons(prev => [...prev, l]); setActiveId(l.id); }}>{p.title} ({p.level})</button>)}
-            <details><summary>{s('downloadTitle')}</summary>{downloadButtons(true)}</details>
-            <p className="small">{s('offline')}</p>
-            <button className="small" onClick={() => { if (confirm(s('eraseConfirm'))) { eraseAll(); setLessons([buildSampleLesson(0)]); } }}>{s('erase')}</button>
-          </aside>
-
-          <main className="panel">
-            <h2>{s('authoring')}: {lesson?.title}</h2>
-            <label htmlFor="paste">{s('paste')}</label>
-            <textarea id="paste" rows={4} value={newText} onChange={e => setNewText(e.target.value)} placeholder="The firefighter was helping the driver." />
-            <div className="row" style={{ marginTop: 8 }}>
-              <button className="primary" onClick={() => addSentences(newText)}>{s('addSentences')}</button>
-              <label style={{ margin: 0 }} className="small">{s('textImport')} <input type="file" accept=".csv,.tsv,.txt" onChange={e => onImportFile(e.target.files?.[0])} /></label>
-              <label style={{ margin: 0 }} className="small">{s('jsonImport')} <input type="file" accept=".json" onChange={e => onImportFile(e.target.files?.[0])} /></label>
+        <main className="simple">
+          <section className="heroCard">
+            <h2>{lesson?.title ?? 'Scatter'}</h2>
+            <p>{s('subtitle')} {lesson?.sentences.length ? `· ${lesson.sentences.length} ${s('round')}` : ''}</p>
+            <div className="row">
+              <button className="amber big" onClick={() => lesson && startSession(lesson)} disabled={!lesson?.sentences.length}>▶ {s('shuffle')} — {s('preview')}</button>
+              <label style={{ color: '#fff', margin: 0 }}>
+                <select id="sample-pack" aria-label={s('trySample')} style={{ width: 'auto', marginLeft: 8 }}>
+                  {samplePacks().map((p, i) => <option key={p.title} value={i}>{p.title} ({p.level})</option>)}
+                </select>
+              </label>
+              <button onClick={() => { const sel = document.getElementById('sample-pack') as HTMLSelectElement | null; const l = buildSampleLesson(sel ? Number(sel.value) : 0); setLessons(prev => [...prev, l]); setActiveId(l.id); }}>{s('trySample')}</button>
             </div>
-            {errMsg && <p className="error" role="alert">{errMsg}</p>}
+          </section>
 
-            {segSentence && (
-              <section aria-label={s('segmentation')}>
-                <h3>{s('segmentation')}</h3>
-                <p><strong>{segSentence.original}</strong></p>
-                <p className="small">{segSentence.tokens.length} tiles: {segSentence.tokens.map(tk => tk.surface).join(' / ')}</p>
-                <p className={segValidation?.ok ? 'small' : 'error'}>{segValidation?.ok ? `✓ ${s('suitable')}` : `${s('notSuitable')}: ${segValidation?.errors.join(' ')}`}</p>
-                {trivial && <p className="warn">{s('notSuitable')} — {locale === 'zh-Hans' ? '没有可改变的顺序；请合并为词块练习或删除。' : 'no nontrivial permutation exists; merge into phrase chunks or remove.'}</p>}
-                {flags.map(f => <p key={f} className="warn">{f}</p>)}
-                <div className="row">
-                  <button onClick={() => updateLesson(l => ({ ...l, sentences: l.sentences.map(x => x.id === segSentence.id ? { ...x, tokens: mergeTokens(x.tokens, 0, Math.min(1, x.tokens.length - 1)), acceptedOrders: [mergeTokens(x.tokens, 0, Math.min(1, x.tokens.length - 1)).map(tk => tk.id)] } : x) }))}>{s('mergeSplit')} (1+2)</button>
-                  <button onClick={() => updateLesson(l => ({ ...l, sentences: l.sentences.map(x => x.id === segSentence.id ? { ...x, tokens: splitToken(x.tokens, 0), acceptedOrders: [splitToken(x.tokens, 0).map(tk => tk.id)] } : x) }))}>{s('mergeSplit')} (split first)</button>
-                  <button onClick={() => { if (session) { try { const alt = addAlternativeOrder(segSentence, [...session.lane]); updateLesson(l => ({ ...l, sentences: l.sentences.map(x => x.id === segSentence.id ? alt : x) })); } catch (e) { setErrMsg(String(e)); } } }}>{s('alternative')}</button>
-                </div>
-                <details><summary className="small">{s('teacherNote')}</summary>
-                  <label>{s('teacherNote')}<textarea rows={2} value={segSentence.teacherNote ?? ''} onChange={e => updateLesson(l => ({ ...l, sentences: l.sentences.map(x => x.id === segSentence.id ? { ...x, teacherNote: e.target.value } : x) }))} /></label>
-                  <label>{s('translation')}<input value={segSentence.prompt ?? ''} onChange={e => updateLesson(l => ({ ...l, sentences: l.sentences.map(x => x.id === segSentence.id ? { ...x, prompt: e.target.value } : x) }))} /></label>
-                  <label>{s('tags')}<input value={segSentence.tags.join(', ')} onChange={e => updateLesson(l => ({ ...l, sentences: l.sentences.map(x => x.id === segSentence.id ? { ...x, tags: e.target.value.split(',').map(v => v.trim()).filter(Boolean) } : x) }))} /></label>
-                </details>
-              </section>
+          <section className="card">
+            <h3>1 · {s('lessonBank')}</h3>
+            <div className="pills">
+              {lessons.filter(l => !archived.includes(l.id)).map(l => (
+                <button key={l.id} type="button" className={`pill ${l.id === lesson?.id ? 'active' : ''}`} onClick={() => setActiveId(l.id)}>{l.title}{l.level ? ` · ${l.level}` : ''} ({l.sentences.length})</button>
+              ))}
+              <button type="button" className="pill" onClick={() => { const l = emptyLesson(s('newLesson')); setLessons(p => [...p, l]); setActiveId(l.id); }}>+ {s('createLesson')}</button>
+            </div>
+            {lesson && (
+              <div className="row small-actions">
+                <button type="button" onClick={() => { const t2 = prompt(s('rename'), lesson.title); if (t2) updateLesson(x => ({ ...x, title: t2 })); }}>{s('rename')}</button>
+                <button type="button" onClick={() => { const copy = { ...JSON.parse(JSON.stringify(lesson)), id: uid('lesson'), title: `${lesson.title} (copy)` }; setLessons(p => [...p, copy]); }}>{s('duplicate')}</button>
+                <button type="button" onClick={() => setArchived(a => [...a, lesson.id])}>{s('archive')}</button>
+                <button type="button" onClick={() => { if (confirm(s('delete'))) setLessons(p => p.filter(x => x.id !== lesson.id)); }}>{s('delete')}</button>
+              </div>
             )}
 
-            <h3>{s('preview')}</h3>
-            <div className="row">
-              <button className="primary big" onClick={() => lesson && startSession(lesson)} disabled={!lesson?.sentences.length}>▶ {s('shuffle')} — {lesson?.sentences.length} {s('round')}</button>
-              <button className="amber" onClick={() => setProjector(true)} disabled={!session}>{s('projector')}</button>
-              {session && <button onClick={replayNewSeed}>{s('shuffle')} (↻ {s('seed')}: {session.seed})</button>}
+            <h3 style={{ marginTop: 26 }}>2 · {s('addSentences')}</h3>
+            <label htmlFor="paste">{s('paste')}</label>
+            <textarea id="paste" rows={3} value={newText} onChange={e => setNewText(e.target.value)} placeholder="The firefighter was helping the driver." />
+            <div className="row" style={{ marginTop: 10 }}>
+              <button className="primary" onClick={() => addSentences(newText)}>{s('addSentences')}</button>
             </div>
-            {session ? board(false) : <p className="small">{s('preview')} — choose a lesson, then Shuffle.</p>}
+            {errMsg && <p className="error" role="alert">{errMsg}</p>}
+            <details style={{ marginTop: 14 }}>
+              <summary>{s('textImport')} / {s('jsonImport')} · {s('print')} · {s('csvExport')} · {s('png')}</summary>
+              <div className="row" style={{ marginTop: 12 }}>
+                <label style={{ margin: 0 }}>{s('textImport')} <input type="file" accept=".csv,.tsv,.txt" onChange={e => onImportFile(e.target.files?.[0])} /></label>
+                <label style={{ margin: 0 }}>{s('jsonImport')} <input type="file" accept=".json" onChange={e => onImportFile(e.target.files?.[0])} /></label>
+              </div>
+              <div className="row" style={{ marginTop: 12 }}>
+                <button onClick={onPrint} disabled={!lesson?.sentences.length}>{s('print')}</button>
+                <button onClick={() => lesson && downloadText(`${lesson.title}.csv`, lessonToCsv(lesson), 'text/csv;charset=utf-8')}>{s('csvExport')}</button>
+                <button onClick={() => lesson && downloadText(`${lesson.title}.json`, lessonToJson(lesson), 'application/json')}>{s('jsonExport')}</button>
+                <button onClick={onPng} disabled={!session}>{s('png')}</button>
+              </div>
+            </details>
+          </section>
+
+          {segSentence && (
+            <section className="card" aria-label={s('segmentation')}>
+              <h3>3 · {s('preview')}</h3>
+              <p className="big-in-card">{segSentence.original}</p>
+              <div>{segSentence.tokens.map(tk => <span key={tk.id} className="chip">{tk.surface}</span>)}</div>
+              <p className={segValidation?.ok ? 'small' : 'error'}>
+                {segValidation?.ok ? `✓ ${s('suitable')} · ${segSentence.tokens.length} tiles` : `${s('notSuitable')}: ${segValidation?.errors.join(' ')}`}
+              </p>
+              {trivial && <p className="warn">{s('notSuitable')} — {locale === 'zh-Hans' ? '没有可改变的顺序；请合并为词块练习或删除。' : 'no nontrivial permutation exists; merge into phrase chunks or remove.'}</p>}
+              {flags.map(f => <p key={f} className="warn">{f}</p>)}
+              <details style={{ marginTop: 12 }}>
+                <summary>{s('mergeSplit')} · {s('teacherNote')} · {s('translation')}</summary>
+                <div className="row" style={{ marginTop: 12 }}>
+                  <button onClick={() => updateLesson(l => ({ ...l, sentences: l.sentences.map(x => { if (x.id !== segSentence.id) return x; const toks = mergeTokens(x.tokens, 0, Math.min(1, x.tokens.length - 1)); return { ...x, tokens: toks, acceptedOrders: [toks.map(tk => tk.id)] }; }) }))}>{s('mergeSplit')} (1+2)</button>
+                  <button onClick={() => updateLesson(l => ({ ...l, sentences: l.sentences.map(x => { if (x.id !== segSentence.id) return x; const toks = splitToken(x.tokens, 0); return { ...x, tokens: toks, acceptedOrders: [toks.map(tk => tk.id)] }; }) }))}>{s('mergeSplit')} (split first)</button>
+                  <button onClick={() => { if (session) { try { const alt = addAlternativeOrder(segSentence, [...session.lane]); updateLesson(l => ({ ...l, sentences: l.sentences.map(x => x.id === segSentence.id ? alt : x) })); } catch (e) { setErrMsg(String(e)); } } }}>{s('alternative')}</button>
+                </div>
+                <label>{s('teacherNote')}<textarea rows={2} value={segSentence.teacherNote ?? ''} onChange={e => updateLesson(l => ({ ...l, sentences: l.sentences.map(x => x.id === segSentence.id ? { ...x, teacherNote: e.target.value } : x) }))} /></label>
+                <label>{s('translation')}<input value={segSentence.prompt ?? ''} onChange={e => updateLesson(l => ({ ...l, sentences: l.sentences.map(x => x.id === segSentence.id ? { ...x, prompt: e.target.value } : x) }))} /></label>
+                <label>{s('tags')}<input value={segSentence.tags.join(', ')} onChange={e => updateLesson(l => ({ ...l, sentences: l.sentences.map(x => x.id === segSentence.id ? { ...x, tags: e.target.value.split(',').map(v => v.trim()).filter(Boolean) } : x) }))} /></label>
+                <div className="row">
+                  <label style={{ flex: 1 }}>{s('title')}<input value={lesson?.title ?? ''} onChange={e => updateLesson(l => ({ ...l, title: e.target.value }))} /></label>
+                  <label style={{ flex: 1 }}>{s('level')}<input value={lesson?.level ?? ''} onChange={e => updateLesson(l => ({ ...l, level: e.target.value }))} /></label>
+                </div>
+              </details>
+            </section>
+          )}
+
+          <section className="card">
+            <h3>4 · {s('preview')} — {s('shuffle')}</h3>
+            {session ? board(false) : (
+              <p className="small">{locale === 'zh-Hans' ? '选择一课，然后按上方的 Shuffle 开始。' : 'Pick a lesson above, then press Shuffle to play.'}</p>
+            )}
             {sessionDone && (
               <section className="warn"><h3>{s('sessionSummary')}</h3>
                 <p>{s('itemsTried')}: {summary.tried} · {s('firstCheck')}: {summary.first} · {s('retries')}: {summary.retries} · {s('hints')}: {summary.hints}</p>
                 <div className="row"><button onClick={() => lesson && startSession(lesson)}>{s('replay')}</button><button onClick={onPrint}>{s('print')}</button><button onClick={onPng}>{s('png')}</button></div>
               </section>
             )}
-            <div className="row" style={{ marginTop: 12 }}>
-              <button onClick={onPrint}>{s('print')}</button>
-              <button onClick={onPng} disabled={!session}>{s('png')}</button>
-              <button onClick={() => lesson && downloadText(`${lesson.title}.csv`, lessonToCsv(lesson), 'text/csv;charset=utf-8')}>{s('csvExport')}</button>
-              <button onClick={() => lesson && downloadText(`${lesson.title}.json`, lessonToJson(lesson), 'application/json')}>{s('jsonExport')}</button>
-            </div>
-          </main>
-
-          <aside className="panel" aria-label={s('settings')}>
-            <h2>{s('settings')}</h2>
-            <label>{s('mode')}<select value={settings.mode} onChange={e => setSettings(x => ({ ...x, mode: e.target.value as Mode }))}>
-              <option value="guided">{s('guided')}</option><option value="standard">{s('standard')}</option><option value="challenge">{s('challenge')}</option>
-            </select></label>
-            <label>{s('seed')}<input value={settings.seed} onChange={e => setSettings(x => ({ ...x, seed: e.target.value }))} /></label>
-            <label>{s('timer')}<input type="number" min={0} value={settings.timerSeconds ?? 0} onChange={e => setSettings(x => ({ ...x, timerSeconds: Number(e.target.value) || null }))} /></label>
-            <label><input type="checkbox" style={{ width: 'auto' }} checked={settings.punctuationPolicy === 'separate'} onChange={e => setSettings(x => ({ ...x, punctuationPolicy: e.target.checked ? 'separate' : 'attached' }))} /> {s('separatePunct')}</label>
-            <label><input type="checkbox" style={{ width: 'auto' }} checked={settings.caseSensitive} onChange={e => setSettings(x => ({ ...x, caseSensitive: e.target.checked }))} /> {s('caseSensitive')}</label>
-            <label><input type="checkbox" style={{ width: 'auto' }} checked={!!session?.lockedFirst} onChange={e => session && mutate({ ...session, lockedFirst: e.target.checked })} /> {s('lockFirst')}</label>
-            <label><input type="checkbox" style={{ width: 'auto' }} checked={!!session?.numberSlots} onChange={e => session && mutate({ ...session, numberSlots: e.target.checked })} /> {s('numberSlots')}</label>
-            {settings.mode === 'challenge' && (
-              <div><label>{s('distractor')}<input value={distractorText} onChange={e => setDistractorText(e.target.value)} /></label>
-                <button onClick={() => { if (segSentence && distractorText.trim()) { const d = { id: `d-${uid('x')}`, surface: distractorText.trim(), sourceStart: -1, sourceEnd: -1, kind: 'distractor' as const }; updateLesson(l => ({ ...l, sentences: l.sentences.map(x => x.id === segSentence.id ? { ...x, distractors: [...(x.distractors ?? []), d] } : x) })); setDistractorText(''); } }}>{s('addDistractor')}</button>
+            <details style={{ marginTop: 16 }}>
+              <summary>{s('settings')}</summary>
+              <label>{s('mode')}</label>
+              <div className="segmented">
+                {(['guided', 'standard', 'challenge'] as Mode[]).map(m => (
+                  <button key={m} type="button" aria-pressed={settings.mode === m} onClick={() => setSettings(x => ({ ...x, mode: m }))}>{s(m)}</button>
+                ))}
               </div>
-            )}
-            <details open><summary>{s('instructions')}</summary>
-              <label>{s('title')}<input value={lesson?.title ?? ''} onChange={e => updateLesson(l => ({ ...l, title: e.target.value }))} /></label>
-              <label>{s('level')}<input value={lesson?.level ?? ''} onChange={e => updateLesson(l => ({ ...l, level: e.target.value }))} /></label>
+              <div className="row">
+                <label style={{ flex: 1 }}>{s('seed')}<input value={settings.seed} onChange={e => setSettings(x => ({ ...x, seed: e.target.value }))} /></label>
+                <label style={{ flex: 1 }}>{s('timer')}<input type="number" min={0} value={settings.timerSeconds ?? 0} onChange={e => setSettings(x => ({ ...x, timerSeconds: Number(e.target.value) || null }))} /></label>
+              </div>
+              <label><input type="checkbox" style={{ width: 'auto' }} checked={settings.punctuationPolicy === 'separate'} onChange={e => setSettings(x => ({ ...x, punctuationPolicy: e.target.checked ? 'separate' : 'attached' }))} /> {s('separatePunct')}</label>
+              <label><input type="checkbox" style={{ width: 'auto' }} checked={settings.caseSensitive} onChange={e => setSettings(x => ({ ...x, caseSensitive: e.target.checked }))} /> {s('caseSensitive')}</label>
+              <label><input type="checkbox" style={{ width: 'auto' }} checked={!!session?.lockedFirst} onChange={e => session && mutate({ ...session, lockedFirst: e.target.checked })} /> {s('lockFirst')}</label>
+              <label><input type="checkbox" style={{ width: 'auto' }} checked={!!session?.numberSlots} onChange={e => session && mutate({ ...session, numberSlots: e.target.checked })} /> {s('numberSlots')}</label>
+              {settings.mode === 'challenge' && (
+                <div><label>{s('distractor')}<input value={distractorText} onChange={e => setDistractorText(e.target.value)} /></label>
+                  <button onClick={() => { if (segSentence && distractorText.trim()) { const d = { id: `d-${uid('x')}`, surface: distractorText.trim(), sourceStart: -1, sourceEnd: -1, kind: 'distractor' as const }; updateLesson(l => ({ ...l, sentences: l.sentences.map(x => x.id === segSentence.id ? { ...x, distractors: [...(x.distractors ?? []), d] } : x) })); setDistractorText(''); } }}>{s('addDistractor')}</button>
+                </div>
+              )}
             </details>
-            {downloadButtons()}
-            <p className="small">{ARTIFACTS.join(' · ')}</p>
-          </aside>
-        </div>
+          </section>
+
+          <details className="card">
+            <summary>{s('downloadTitle')}</summary>
+            {downloadButtons(true)}
+          </details>
+
+          <footer className="row" style={{ justifyContent: 'space-between' }}>
+            <span className="small">{s('offline')}</span>
+            <button className="small" onClick={() => { if (confirm(s('eraseConfirm'))) { eraseAll(); setLessons([buildSampleLesson(0)]); } }}>{s('erase')}</button>
+          </footer>
+        </main>
       )}
     </div>
   );

@@ -48,6 +48,7 @@ test('Chinese toggle persists', async ({ page }) => {
 
 test('download links contract (pending 404 by design)', async ({ page }) => {
   await page.goto('/Scatter/');
+  await page.locator('summary', { hasText: 'Download Scatter for desktop' }).click();
   for (const f of ['Scatter-Windows-x64-Setup.exe', 'Scatter-macOS-arm64.dmg', 'Scatter-macOS-x64.dmg', 'Scatter-Linux-x64.AppImage', 'Scatter-Linux-x64.deb', 'SHA256SUMS.txt']) {
     await expect(page.locator(`a[href$="${f}"]`).first()).toHaveAttribute('href', `https://github.com/purysho/Scatter/releases/latest/download/${f}`);
   }

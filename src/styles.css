@@ -27,3 +27,20 @@ details{margin-top:10px} label{display:block;margin:10px 0 4px;font-weight:600}
 @media(max-width:900px){.layout{grid-template-columns:1fr}.projector .tile{font-size:34px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media print{header,aside,.no-print{display:none!important}}
+
+/* Simplified single-flow layout */
+.simple{max-width:980px;margin:0 auto;padding:20px 18px 40px;display:flex;flex-direction:column;gap:18px}
+header.top.slim{padding:12px 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+.card h3{margin:0 0 14px;font-size:20px}
+.heroCard{background:var(--navy);color:#fff;border-radius:18px;padding:26px 28px}
+.heroCard h2{margin:0 0 6px;font-size:30px}.heroCard p{opacity:.92;margin:0 0 18px}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.pill{border-radius:999px;background:#fff}
+.pill.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+.small-actions{margin-top:4px}.small-actions button{min-height:36px;padding:6px 12px;font-size:14px}
+.chip{display:inline-block;background:var(--amber);border:2px solid var(--navy);border-radius:12px;padding:8px 14px;margin:3px;font-weight:700}
+.big-in-card{font-size:23px;font-weight:700;margin:0 0 12px}
+.segmented{display:flex;gap:8px;margin:4px 0 12px;flex-wrap:wrap}
+.segmented button{flex:1}
+.segmented button[aria-pressed="true"]{background:var(--navy);color:#fff}
