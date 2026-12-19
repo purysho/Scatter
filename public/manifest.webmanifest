@@ -1,0 +1,14 @@
+{
+  "name": "Scatter — Sentence Reconstruction Studio",
+  "short_name": "Scatter",
+  "description": "Put the words together. Build the sentence. Offline-first sentence reconstruction for classrooms.",
+  "start_url": "/Scatter/",
+  "scope": "/Scatter/",
+  "display": "standalone",
+  "background_color": "#FAF7F1",
+  "theme_color": "#192C44",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

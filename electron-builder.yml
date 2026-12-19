@@ -1,0 +1,38 @@
+# Artifact contract (docs/release.md): Scatter-Windows-x64-Setup.exe, Scatter-macOS-arm64.dmg,
+# Scatter-macOS-x64.dmg, Scatter-Linux-x64.AppImage, Scatter-Linux-x64.deb, SHA256SUMS.txt (generated in workflow)
+appId: app.purysho.scatter
+productName: Scatter
+directories:
+  output: release
+  buildResources: electron
+files:
+  - dist/**
+  - electron/main.cjs
+  - electron/preload.cjs
+  - package.json
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+    - artifactName: Scatter-Windows-x64-Setup.exe
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+mac:
+  category: public.app-category.education
+  target:
+    - target: dmg
+      arch: [arm64]
+      artifactName: Scatter-macOS-arm64.dmg
+    - target: dmg
+      arch: [x64]
+      artifactName: Scatter-macOS-x64.dmg
+linux:
+  category: Education
+  target:
+    - target: AppImage
+      arch: [x64]
+      artifactName: Scatter-Linux-x64.AppImage
+    - target: deb
+      arch: [x64]
+      artifactName: Scatter-Linux-x64.deb

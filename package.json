@@ -1,0 +1,41 @@
+{
+  "name": "scatter",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Scatter — offline-first sentence reconstruction studio for teachers. Put the words together. Build the sentence.",
+  "license": "MIT",
+  "author": "Purysho",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "build": "tsc -p tsconfig.json && vite build",
+    "preview": "vite preview",
+    "test:e2e": "playwright test",
+    "capture:screenshots": "node scripts/capture-screenshots.mjs",
+    "verify:artifacts": "node scripts/verify-artifacts.mjs",
+    "package:source": "python3 scripts/package-source.py",
+    "desktop:build": "electron-builder",
+    "desktop:smoke": "node scripts/desktop-smoke.mjs"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.0",
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.0",
+    "vite": "^6.0.0",
+    "vitest": "^2.1.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,91 @@
+name: Desktop release
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  check-version:
+    runs-on: ubuntu-latest
+    outputs:
+      is_tag: ${{ startsWith(github.ref, 'refs/tags/v') }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            PKG=$(node -p "require('./package.json').version")
+            TAG="${GITHUB_REF_NAME#v}"
+            if [ "$PKG" != "$TAG" ]; then echo "Tag $TAG != package.json $PKG"; exit 1; fi
+            # Refuse overwrite (Playbook mistake #13)
+            if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then echo "Release already exists — refusing to overwrite"; exit 1; fi
+          fi
+        env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+  windows:
+    needs: check-version
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: npx electron-builder --win --x64 --config electron-builder.yml
+      - run: npm run desktop:smoke
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: release/Scatter-Windows-x64-Setup.exe }
+  macos-arm64:
+    needs: check-version
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: npx electron-builder --mac --arm64 --config electron-builder.yml
+      - uses: actions/upload-artifact@v4
+        with: { name: macos-arm64, path: release/Scatter-macOS-arm64.dmg }
+  macos-x64:
+    needs: check-version
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: npx electron-builder --mac --x64 --config electron-builder.yml
+      - uses: actions/upload-artifact@v4
+        with: { name: macos-x64, path: release/Scatter-macOS-x64.dmg }
+  linux:
+    needs: check-version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: npx electron-builder --linux --x64 --config electron-builder.yml
+      - uses: actions/upload-artifact@v4
+        with: { name: linux-appimage, path: release/Scatter-Linux-x64.AppImage }
+      - uses: actions/upload-artifact@v4
+        with: { name: linux-deb, path: release/Scatter-Linux-x64.deb }
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [check-version, windows, macos-arm64, macos-x64, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: assets }
+      - name: Flatten + checksums (generate AND verify)
+        run: |
+          mkdir -p out && find assets -type f -exec cp {} out/ \;
+          cd out && sha256sum Scatter-Windows-x64-Setup.exe Scatter-macOS-arm64.dmg Scatter-macOS-x64.dmg Scatter-Linux-x64.AppImage Scatter-Linux-x64.deb > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          ls -1
+      - name: Publish Release (tags only)
+        run: gh release create "$GITHUB_REF_NAME" --title "Scatter $GITHUB_REF_NAME" --generate-notes out/Scatter-Windows-x64-Setup.exe out/Scatter-macOS-arm64.dmg out/Scatter-macOS-x64.dmg out/Scatter-Linux-x64.AppImage out/Scatter-Linux-x64.deb out/SHA256SUMS.txt
+        env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
