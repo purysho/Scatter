@@ -411,3 +411,11 @@ function App() {
 }
 
 createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>);
+
+// Register the scoped service worker for offline use (not in Electron — file:// has no SW).
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register(new URL('sw.js', document.baseURI).href, { scope: new URL('./', document.baseURI).href })
+      .catch(() => { /* offline cache is progressive enhancement */ });
+  });
+}

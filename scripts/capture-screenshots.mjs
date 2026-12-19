@@ -6,7 +6,9 @@ import { spawn } from 'node:child_process';
 await mkdir('public/screenshots', { recursive: true });
 const server = spawn('node', ['scripts/serve-dist.mjs'], { stdio: 'inherit' });
 await new Promise(r => setTimeout(r, 1200));
-const browser = await chromium.launch();
+const exe = process.env.PLAYWRIGHT_CHROMIUM_PATH || (await import('node:fs')).existsSync('/usr/bin/chromium-headless-shell') ? (process.env.PLAYWRIGHT_CHROMIUM_PATH || '/usr/bin/chromium-headless-shell') : undefined;
+const browser = await chromium.launch(exe ? { executablePath: exe } : {});
+const killServer = () => { try { server.kill('SIGTERM'); } catch {} };
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await page.goto('http://127.0.0.1:4173/Scatter/');
@@ -30,4 +32,4 @@ try {
   await mob.goto('http://127.0.0.1:4173/Scatter/');
   await mob.screenshot({ path: 'public/screenshots/mobile.jpg', type: 'jpeg', quality: 82 });
   console.log('Screenshots written to public/screenshots/');
-} finally { await browser.close(); server.kill(); }
+} finally { await browser.close().catch(() => {}); killServer(); setTimeout(() => process.exit(0), 300); }

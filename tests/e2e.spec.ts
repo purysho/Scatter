@@ -72,6 +72,20 @@ test('mobile 390px loads without horizontal crash', async ({ page }) => {
 test('offline second load from cache', async ({ page, context }) => {
   await page.goto('/Scatter/');
   await expect(page.getByRole('heading', { name: 'Scatter', exact: true })).toBeVisible();
+  // Wait until the service worker actually controls the page and has cached the app shell;
+  // a reload before activation would (correctly) fail offline — that was the original bug (S4).
+  await page.waitForFunction(() => navigator.serviceWorker?.controller !== null, null, { timeout: 10000 });
+  await page.evaluate(async () => {
+    const reg = await navigator.serviceWorker.ready;
+    const cache = await caches.open('scatter-v1.0.0');
+    const keys = await cache.keys();
+    if (!keys.some(k => k.url.endsWith('/Scatter/') || k.url.endsWith('/Scatter/index.html'))) throw new Error('app shell not cached');
+    void reg;
+  });
+  // One online reload under SW control mirrors a real second visit: hashed JS/CSS are runtime-cached now.
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Scatter', exact: true })).toBeVisible();
+  await page.waitForFunction(() => navigator.serviceWorker?.controller !== null, null, { timeout: 10000 });
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Scatter', exact: true })).toBeVisible();
